@@ -3,7 +3,7 @@
 - [Group Equivariance Meets Mechanistic Interpretability: Equivariant Sparse Autoencoders](#group-equivariance-meets-mechanistic-interpretability-equivariant-sparse-autoencoders)
   - [📝 Abstract](#-abstract)
   - [⚙️ Installation](#️-installation)
-  - [� Tutorial](#-tutorial)
+  - [📚 Tutorial](#-tutorial)
   - [🔬 Reproducing Results](#-reproducing-results)
     - [📊 Dataset](#-dataset)
     - [🚀 Train Models](#-train-models)
@@ -21,7 +21,7 @@ Sparse autoencoders (SAEs) have proven useful in disentangling the opaque activa
 pip install torch torchvision torchaudio numpy pandas matplotlib opencv-python scikit-learn xgboost scipy tqdm
 ```
 
-## 📝 Tutorial
+## 📚 Tutorial
 
 Follow the `tutorial.ipynb` to get started with training equivariant SAEs!
 
