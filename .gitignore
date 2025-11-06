@@ -1,0 +1,62 @@
+.claude/
+models/
+scripts/probe_results
+experiment_configs
+probe_datasets_224
+
+
+
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Thumbnails
+._*
+*.swp
+*.swo
+
+# Python files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# IDE and Editor directories
+.idea/
+*.iml
+.vscode/
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints/
+
+# Deep Learning artifacts
+*.pth
+*.pt
+model_checkpoints/
+
+# Logs and outputs
+logs/
+*.log
+
+# Data and caches
+data/
+cache/
+*.h5
+*.hdf5
+
+# Experiment tracking
+wandb/
+mlruns/
+
+# Temporary files
+*.tmp
+*.bak
+*.old
