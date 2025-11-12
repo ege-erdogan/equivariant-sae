@@ -10,6 +10,7 @@
   - [🔍 Train and Evaluate Probes](#-train-and-evaluate-probes)
     - [📈 Analysis](#-analysis)
 
+![](figures/overview.png)
 
 ## 📝 Abstract
 
