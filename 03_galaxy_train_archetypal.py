@@ -8,17 +8,11 @@ import random
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from tqdm import tqdm
 from overcomplete.sae import MLPEncoder, RATopKSAE, train_sae
 from sklearn.cluster import KMeans
 from torch.utils.data import DataLoader, TensorDataset
-from torchvision.transforms.functional import rotate
 from parser import parse_args
 from utils import mutual_coherence
-from utils import load_gz2, load_galaxy_mnist
-from nnsight import NNsight
-import timm
-from sae import ZooBotActivationCatcher
 
 device_str = "cuda" if torch.cuda.is_available() else "mps"
 device = torch.device(device_str)
@@ -107,7 +101,7 @@ sae_testloader = DataLoader(
 optimizer = torch.optim.Adam(sae.parameters(), lr=args.learning_rate)
 
 
-def criterion(x, x_hat):
+def criterion(x, x_hat, z_pre, z, dictionary):
     loss = (x - x_hat).square().mean()
     return loss
 

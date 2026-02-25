@@ -1,10 +1,7 @@
-# Equivariant Sparse Autoencoders
-
-Mechanistic Interpretability of Neural Networks on Symmetric Data
+# Equivariant Sparse Autoencoders: Mechanistic Interpretability of Neural Networks on Symmetric Data
 
 ![](figures/overview.png)
 
-**NeurIPS 2025** - Mechanistic Interpretability and UniReps Workshops
 
 ## 📝 Abstract
 
@@ -14,13 +11,25 @@ We show that aligning explanations with data symmetries is a promising solution.
 
 ## ⚙️ Installation
 
-Run the following command to install the packages:
+1. Create and activate a virtual environment:
 
 ```bash
-pip install torch torchvision torchaudio numpy pandas matplotlib opencv-python scikit-learn xgboost scipy tqdm
+python -m venv equivariant-sae
+source equivariant-sae/bin/activate  # On Windows: equivariant-sae\Scripts\activate
 ```
 
-Then unzip the Shapes probing datasets `probe_datasets.zip` and `probe_datasets_224.zip`. 
+2. Install the required packages:
+
+```bash
+pip install torch torchvision torchaudio numpy pandas matplotlib opencv-python scikit-learn xgboost scipy tqdm overcomplete galaxy_datasets
+```
+
+3. Unzip the Shapes probing datasets:
+
+```bash
+unzip probe_datasets.zip
+unzip probe_datasets_224.zip
+``` 
 
 ## 🔬 Reproducing Results
 

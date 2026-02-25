@@ -1,9 +1,7 @@
 # from collections import OrderedDict
 from typing import Optional, Tuple, Union, OrderedDict
-from sae import SAE
 from torchvision.models.vision_transformer import VisionTransformer as ViT
 from torchvision.models.convnext import ConvNeXt
-from torch_geometric.nn import GATv2Conv
 import torch
 import torch.nn as nn
 
@@ -11,67 +9,6 @@ ACTIVATIONS = {
     "relu": torch.nn.ReLU(),
     "sigmoid": torch.nn.Sigmoid(),
 }
-
-
-class GATAutoencoder(nn.Module):
-    def __init__(self, in_channels=14, hidden_channels=128, num_layers=3, heads=4):
-        super().__init__()
-
-        # Encoder: embed to higher dimension
-        self.encoder_embed = nn.Linear(in_channels, hidden_channels)
-
-        # GAT layers for processing
-        self.gat_layers = nn.ModuleList()
-        for _ in range(num_layers):
-            self.gat_layers.append(
-                GATv2Conv(
-                    hidden_channels, hidden_channels // heads, heads=heads, concat=True
-                )
-            )
-
-        # Decoder: project back to original feature space
-        self.decoder = nn.Linear(hidden_channels, in_channels)
-
-    def forward(self, batch, hook: int = -1):
-        # Encoder: expand features
-        x = torch.cat([batch.x, batch.pos], dim=1)
-        x = self.encoder_embed(x)
-        x = torch.relu(x)
-
-        # Process with GAT layers
-        hooked_out = None
-        for layer_idx, gat_layer in enumerate(self.gat_layers):
-            x = gat_layer(x, batch.edge_index)
-            x = torch.relu(x)
-            if layer_idx == hook:
-                hooked_out = x
-
-        # Decoder: reconstruct original features
-        x_recon = self.decoder(x)
-
-        return hooked_out, x_recon
-
-    def hooked_forward(self, x, hook: int = -1):
-        return self.forward(x, hook)
-
-    def sae_forward(self, batch, sae, hook, transform=None):
-        x = torch.cat([batch.x, batch.pos], dim=1)
-        x = self.encoder_embed(x)
-        x = torch.relu(x)
-
-        # Process with GAT layers
-        for layer_idx, gat_layer in enumerate(self.gat_layers):
-            x = gat_layer(x, batch.edge_index)
-            x = torch.relu(x)
-            if layer_idx == hook:
-                x = sae.forward(x)[0]
-                if transform is not None:
-                    x = x @ transform
-
-        # Decoder: reconstruct original features
-        x_recon = self.decoder(x)
-
-        return x_recon
 
 
 class HookedModel(nn.Module):

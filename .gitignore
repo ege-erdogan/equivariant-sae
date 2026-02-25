@@ -1,12 +1,6 @@
-.claude/
-models/
-scripts/probe_results
-experiment_configs
 probe_datasets_224
 probe_datasets
-
-
-
+.ruff_cache
 
 # macOS
 .DS_Store
@@ -29,6 +23,7 @@ venv/
 ENV/
 env.bak/
 venv.bak/
+equivariant-sae/
 
 # IDE and Editor directories
 .idea/
@@ -48,7 +43,6 @@ logs/
 *.log
 
 # Data and caches
-data/
 cache/
 *.h5
 *.hdf5

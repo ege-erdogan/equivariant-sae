@@ -6,7 +6,6 @@ sys.path.insert(0, "..")
 from parser import parse_args
 import torch
 import numpy as np
-from utils import get_wandb_runs_df
 from tqdm import tqdm
 import pandas as pd
 import torch.nn as nn
@@ -127,7 +126,6 @@ def load_models(name, device):
             enc_hidden_dim=128,
             use_pre_encoder_bias=True,
             constrain_unit_decoder=True,
-            activation_catcher=None,
             device=device,
         )
         state_dict = torch.load(f"{base_path}/model.pt", map_location=device)
@@ -153,10 +151,10 @@ for idx, name in tqdm(list(enumerate(runs_list))):
 
     data_path = "./data"
     train_data = torch.load(
-        os.path.join(data_path, f"20_rotation_dataset_hook1_train.pt")
+        os.path.join(data_path, "20_rotation_dataset_hook1_train.pt")
     )
     test_data = torch.load(
-        os.path.join(data_path, f"20_rotation_dataset_hook1_test.pt")
+        os.path.join(data_path, "20_rotation_dataset_hook1_test.pt")
     )
 
     N_BATCHES = 512

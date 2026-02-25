@@ -2,7 +2,7 @@ from sae import SAE
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from typing import Dict, Any, Callable, Optional, List, Union
+from typing import Dict, Any, Callable, Optional
 
 
 class BaseLoss(nn.Module):

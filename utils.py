@@ -1,26 +1,16 @@
 import random
 import io
-import pandas as pd
-from tqdm import tqdm
-import wandb
-from typing import Any, Dict, List, Tuple, Optional
+from typing import Any, Dict, List, Tuple
 
 import cv2
 import matplotlib.pyplot as plt
 import numpy as np
 import torch
-import torch.nn as nn
 import pickle
 import torchvision.transforms as transforms
 import torch.nn.functional as F
 from torch.utils.data import DataLoader, Dataset
-from torchvision.datasets import MNIST
-from huggingface_hub import hf_hub_download
-from omegaconf import DictConfig
-from torch_geometric.datasets import QM9
-from torch_geometric.loader import DataLoader as pyg_dataloader
 from scipy.optimize import linear_sum_assignment
-from galaxy_datasets.pytorch import GZ2
 from galaxy_datasets import galaxy_mnist
 from torch.linalg import matrix_power as matpow
 from overcomplete.sae import RATopKSAE
@@ -28,7 +18,43 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import f1_score
 import warnings
 
-from scipy.stats import kendalltau
+def max_mean_cosine_similarity(M1, M2):
+    """
+    Compute the mean cosine similarity using optimal bipartite matching.
+
+    Uses the Hungarian algorithm to find the optimal one-to-one matching between
+    rows of M1 and M2 that maximizes total cosine similarity. If one matrix has
+    fewer rows, it matches each row to a unique row in the larger matrix.
+
+    Args:
+        M1: torch.Tensor or np.ndarray of shape (n1, d)
+        M2: torch.Tensor or np.ndarray of shape (n2, d)
+
+    Returns:
+        float: The mean cosine similarity of the optimal matching
+    """
+    if isinstance(M1, np.ndarray):
+        M1 = torch.from_numpy(M1)
+    if isinstance(M2, np.ndarray):
+        M2 = torch.from_numpy(M2)
+
+    # Normalize rows
+    M1_norm = M1 / (torch.norm(M1, dim=1, keepdim=True) + 1e-8)
+    M2_norm = M2 / (torch.norm(M2, dim=1, keepdim=True) + 1e-8)
+
+    # Compute cosine similarity matrix (n1 x n2)
+    cosine_sims = M1_norm @ M2_norm.T
+
+    # Convert to numpy for scipy's linear_sum_assignment
+    # We need to negate because linear_sum_assignment minimizes cost
+    cost_matrix = -cosine_sims.cpu().numpy()
+
+    # Find optimal matching
+    row_ind, col_ind = linear_sum_assignment(cost_matrix)
+
+    # Compute mean of matched similarities
+    matched_sims = cosine_sims[row_ind, col_ind]
+    return matched_sims.mean().item()
 
 
 @torch.no_grad()
@@ -185,6 +211,22 @@ class CPU_Unpickler(pickle.Unpickler):
         else:
             return super().find_class(module, name)
 
+class RotationAugmentedGZ2Dataset(Dataset):
+    """Wraps a dataset to return 4x samples with 90-degree rotations."""
+
+    def __init__(self, dataset):
+        self.dataset = dataset
+        self.angles = [0, 90, 180, 270]
+
+    def __len__(self):
+        return len(self.dataset) * 4
+
+    def __getitem__(self, idx):
+        orig_idx = idx // 4
+        angle_idx = idx % 4
+        img, label = self.dataset[orig_idx]
+        rotated = transforms.functional.rotate(img, self.angles[angle_idx])
+        return rotated, label
 
 def stable_rank(M):
     """

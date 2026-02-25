@@ -4,7 +4,6 @@ sys.path.append("..")
 
 import torch
 import torch.nn as nn
-import pickle
 import random
 import numpy as np
 from typing import Optional
@@ -12,14 +11,12 @@ from torch.utils.data import DataLoader, TensorDataset
 from utils import (
     orthogonalize,
     get_cyclic_group_rep,
-    create_grouped_shift_matrix,
 )
 from torch.linalg import matrix_power as matpow
 from sae_losses import (
     SAELoss,
     LatentInvarianceLoss,
 )
-import warnings
 from sae import (
     SAEConfig,
     SAETrainer,
@@ -27,8 +24,6 @@ from sae import (
     SAETrainerConfig,
 )
 from sklearn.cluster import KMeans
-from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import f1_score
 from overcomplete.sae import RATopKSAE, train_sae, MLPEncoder, BatchTopKSAE
 
 

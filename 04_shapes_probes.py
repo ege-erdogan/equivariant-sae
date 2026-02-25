@@ -37,7 +37,7 @@ AE_LATENT_DIM = 256 if args.ae_architecture != "vit" else 1_000
 
 
 def load_models(name, ae_arch="mlp", seed=42):
-    base_path = f"./models/shapes"
+    base_path = "./models/shapes"
     if ae_arch == "mlp":
         ae = HookedMLP(
             dims=[64 * 64, AE_LATENT_DIM, AE_LATENT_DIM, AE_LATENT_DIM, 64 * 64],

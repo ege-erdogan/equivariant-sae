@@ -3,9 +3,7 @@ from typing import List, Optional, Dict
 from overcomplete.sae import RATopKSAE
 from sae import SAE
 import numpy as np
-from tqdm import trange
 
-import os
 from torch.linalg import matrix_power
 import torch.nn.functional as F
 import pandas as pd
@@ -22,11 +20,9 @@ from sklearn.metrics import (
     f1_score,
     roc_auc_score,
 )
-from typing import Optional
 from sklearn.model_selection import train_test_split
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.linear_model import LogisticRegression as SklearnLogisticRegression
-import warnings
 
 
 def train_galaxy_probes(

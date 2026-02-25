@@ -4,16 +4,14 @@ from scipy.stats import spearmanr, pearsonr
 from sklearn.metrics import r2_score
 from typing import Tuple, Dict
 from tqdm.notebook import trange
-from torchvision.transforms.functional import rotate
 
 import copy
 import scipy.stats
 import pickle
-import torch.nn as nn
 import torch.nn.functional as F
 import torch.optim as optim
 from dataclasses import dataclass, asdict
-from typing import List, Optional, Tuple, Dict, Any, Callable
+from typing import List, Optional, Any, Callable
 import numpy as np
 from tqdm import trange
 from torch.linalg import matrix_power as matpow
@@ -726,7 +724,6 @@ class TopKSAE(nn.Module):
         enc_hidden_dim: int,
         use_pre_encoder_bias: bool,
         constrain_unit_decoder: bool,
-        activation_catcher: ZooBotActivationCatcher,
         device: torch.device,
     ):
         super().__init__()
@@ -737,7 +734,6 @@ class TopKSAE(nn.Module):
         self.use_pre_encoder_bias = use_pre_encoder_bias
         self.constrain_unit_decoder = constrain_unit_decoder
         self.device = device
-        self.activation_catcher = activation_catcher
 
         self.encoder = nn.Sequential(
             nn.Linear(input_dim, enc_hidden_dim),
@@ -921,10 +917,6 @@ class TopKSAE(nn.Module):
 
                 optimizer.zero_grad()
 
-                # x_rot = rotate(x, 90 * k)
-                # acts = self.activation_catcher.catch_activations(x, hook)
-                # acts_rot = self.activation_catcher.catch_activations(x_rot, hook)
-
                 acts_rot_pred = acts @ matpow(M, k)
                 loss = F.mse_loss(acts_rot, acts_rot_pred)
                 loss.backward()
@@ -956,13 +948,11 @@ class TopKSAE(nn.Module):
                 batch_size = x.size(0)
                 canonical = torch.zeros(batch_size).int()
                 acts = x[idx, canonical].reshape(-1, self.input_dim)
-
-                # acts = self.activation_catcher.catch_activations(x, hook)
+                
                 for k in range(1, orbit_size):
                     # x_rot = rotate(x, 90 * k)
                     rot_idx = torch.ones(batch_size).int() * k
                     acts_rot = x[idx, rot_idx].reshape(-1, self.input_dim)
-                    # acts_rot = self.activation_catcher.catch_activations(x_rot, hook)
 
                     acts_rot_pred = acts @ matpow(M, k)
                     all_true.append(acts_rot.cpu().flatten())

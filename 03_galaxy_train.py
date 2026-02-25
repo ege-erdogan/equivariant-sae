@@ -5,10 +5,7 @@ sys.path.insert(0, "..")
 import random
 from parser import parse_args
 import torch
-from utils import load_gz2, load_galaxy_mnist
-from nnsight import NNsight
-import timm
-from sae import ZooBotActivationCatcher, TopKSAE
+from sae import TopKSAE
 from torch.utils.data import TensorDataset, DataLoader
 
 
@@ -58,7 +55,6 @@ sae = TopKSAE(
     enc_hidden_dim=args.sae_hidden_dim,
     use_pre_encoder_bias=args.pre_encoder_bias,
     constrain_unit_decoder=args.sae_unit_decoder,
-    activation_catcher=None,
     device=device,
 )
 
