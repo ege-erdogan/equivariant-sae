@@ -43,6 +43,7 @@ class SAELoss(BaseLoss):
         progress: float = 0.0,  # progress in training (step / epochs)
         base_input: Optional[torch.Tensor] = None,
         mask_idx: Optional[int] = None,
+        cached_rotated_acts: Optional[torch.Tensor] = None,  # unused in base class
     ) -> Dict[str, torch.Tensor]:
         recon_loss = F.mse_loss(x_hat, x)
         l1_loss = torch.mean(torch.abs(z))
@@ -59,37 +60,69 @@ class LatentInvarianceLoss(SAELoss):
         self,
         params: Dict[str, Any],
         transform: Callable[[torch.Tensor], Dict[str, torch.Tensor]],
+        update_decoder_on_invariance: bool = False,
+        loss_type: str = "original",
     ):
         super(LatentInvarianceLoss, self).__init__(params)
         self.transform = transform
+        self.update_decoder_on_invariance = update_decoder_on_invariance
+        self.loss_type = loss_type
 
     def forward(
         self,
         sae: SAE,
-        x: torch.Tensor,
-        x_hat: torch.Tensor,
+        x: torch.Tensor,  # sae_in (on canonical input)
+        x_hat: torch.Tensor,  # sae_out (on canonical output)
         z: torch.Tensor,
         progress: float = 0.0,  # progress in training (step / epochs)
         base_input: Optional[torch.Tensor] = None,
     ) -> Dict[str, torch.Tensor]:
-        losses = super().forward(sae, x, x_hat, z)
+
         hooked = sae.config.model is not None
+
+        _zero = torch.zeros(1, device=x.device, dtype=x.dtype)
+        losses = {
+            "loss": _zero.clone(),
+            "recon_loss": _zero.clone(),
+            "l1_loss": _zero.clone(),
+        }
 
         if hooked and base_input is not None:
             trans_dict = self.transform(base_input)
-            x_trans = trans_dict["input"].view(base_input.size())
+            x_trans = trans_dict["input"]
         else:
             trans_dict = self.transform(x)
             x_trans = trans_dict["input"].view(x.size())
 
-        sae_enc = sae.encode(x_trans, hooked=hooked)
-        x_hat = sae.decode(sae_enc)
+        enc_Rx = sae.encode(x_trans, hooked=hooked)
 
-        inv_loss = F.mse_loss(x, x_hat)
+        if self.loss_type == "canonical":
+            # L(x, D(E(Rx)))
+            dec_enc_Rx = sae.decode(enc_Rx)
+            recon_loss = F.mse_loss(dec_enc_Rx, x)
+            losses["loss"] += recon_loss
+        elif self.loss_type == "latent_inv" and base_input is not None:
+            # L(x, D(E(x))) + L(E(x), E(Rx))
+            enc_x = z
+            dec_enc_x = sae.decode(enc_x)
+            dec_enc_Rx = sae.decode(enc_Rx)
+            inv_loss = F.mse_loss(enc_Rx, enc_x)
+            recon_loss = F.mse_loss(dec_enc_x, x)
+            losses["inv_loss"] = inv_loss
+            losses["loss"] += recon_loss + inv_loss
+        elif self.loss_type == "output_inv" and base_input is not None:
+            # L(x, D(E(x))) + L(D(E(x)), D(E(Rx)))
+            enc_x = z
 
-        losses["inv_loss"] = inv_loss
-        lambda_inv = self._get_coeff("lambda_inv", progress)
-
-        losses["loss"] += lambda_inv * inv_loss
+            dec_enc_x = sae.decode(enc_x)
+            dec_enc_Rx = sae.decode(enc_Rx)
+            inv_loss = F.mse_loss(dec_enc_Rx, dec_enc_x)
+            recon_loss = F.mse_loss(dec_enc_x, x)
+            losses["inv_loss"] = inv_loss
+            losses["loss"] += recon_loss + inv_loss
+        else:
+            raise ValueError("Loss type not recognized or base input not given")
 
         return losses
+
+
