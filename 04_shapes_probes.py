@@ -37,7 +37,7 @@ AE_LATENT_DIM = 256 if args.ae_architecture != "vit" else 1_000
 
 
 def load_models(name, ae_arch="mlp", seed=42):
-    base_path = f"./models"
+    base_path = f"./models/shapes"
     if ae_arch == "mlp":
         ae = HookedMLP(
             dims=[64 * 64, AE_LATENT_DIM, AE_LATENT_DIM, AE_LATENT_DIM, 64 * 64],
@@ -177,7 +177,7 @@ configs = list(product(args.probe_trunc_lengths, args.probe_sae_topks))
 for K, sae_topk in tqdm(configs, desc="Configurations"):
 
     runs_list = [
-        d for d in os.listdir("./models") if os.path.isdir(os.path.join("./models", d))
+        d for d in os.listdir("./models/shapes") if os.path.isdir(os.path.join("./models/shapes", d))
     ]
 
     print(runs_list)
