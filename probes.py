@@ -769,5 +769,6 @@ def probe_dictionary(
     probe_results["method"] = name.split("_")[0]
     probe_results["equiv_loss_type"] = name.split("_")[1]
     probe_results["sae_topk"] = name.split("_")[-2]
+    probe_results["ae_architecture"] = name.split("_")[-3]
     probe_results.loc[probe_results["probe_inputs"] == "ae act", "method"] = "ae act"
     return probe_results
