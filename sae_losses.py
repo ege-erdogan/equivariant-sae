@@ -124,5 +124,3 @@ class LatentInvarianceLoss(SAELoss):
             raise ValueError("Loss type not recognized or base input not given")
 
         return losses
-
-

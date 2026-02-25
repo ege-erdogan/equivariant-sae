@@ -216,7 +216,9 @@ class ToyModelOfEquivariance:
 
             optimizer = torch.optim.Adam(sae.parameters(), lr=learning_rate)
 
-            logs = train_sae(sae, dataloader, criterion, optimizer, nb_epochs=epochs, monitoring=0)
+            logs = train_sae(
+                sae, dataloader, criterion, optimizer, nb_epochs=epochs, monitoring=0
+            )
             return sae, logs
 
         else:
@@ -281,4 +283,3 @@ class ToyModelOfEquivariance:
                 sae_trainer = SAETrainer(config=sae_trainer_config)
             history = sae_trainer.train()
             return sae, history
-

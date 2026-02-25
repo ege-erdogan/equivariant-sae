@@ -30,6 +30,7 @@ import warnings
 
 from scipy.stats import kendalltau
 
+
 @torch.no_grad()
 def compute_probe_metrics(latents, firings, k=1):
     """
@@ -51,7 +52,7 @@ def compute_probe_metrics(latents, firings, k=1):
     diag_f1_scores, f1_scores = [], []
 
     for i in range(n_features):
-        y = firings_np[:, i] 
+        y = firings_np[:, i]
 
         if len(np.unique(y)) < 2:
             continue
@@ -93,16 +94,16 @@ def compute_probe_metrics(latents, firings, k=1):
 
 
 @torch.no_grad()
-def eval_test_recons(sae, experiment, testloader, batch_size, orbit_size, device, transform_output=False):
+def eval_test_recons(
+    sae, experiment, testloader, batch_size, orbit_size, device, transform_output=False
+):
     err = 0
     l1_sum = 0
     l0_sum = 0
 
     latentss, firingss = [], []
     for i, x in enumerate(testloader):
-        firings = experiment.test_firings[
-            i * batch_size : (i + 1) * batch_size
-        ]
+        firings = experiment.test_firings[i * batch_size : (i + 1) * batch_size]
         x = x[0].to(device)
         for k in range(orbit_size):
             x = x @ matpow(experiment.M, k)
