@@ -107,7 +107,7 @@ sae_testloader = DataLoader(
 optimizer = torch.optim.Adam(sae.parameters(), lr=args.learning_rate)
 
 
-def criterion(x, x_hat, pre_codes, codes, dictionary):
+def criterion(x, x_hat):
     loss = (x - x_hat).square().mean()
     return loss
 

@@ -14,9 +14,13 @@ We show that aligning explanations with data symmetries is a promising solution.
 
 ## ⚙️ Installation
 
+Run the following command to install the packages:
+
 ```bash
 pip install torch torchvision torchaudio numpy pandas matplotlib opencv-python scikit-learn xgboost scipy tqdm
 ```
+
+Then unzip the Shapes probing datasets `probe_datasets.zip` and `probe_datasets_224.zip`. 
 
 ## 🔬 Reproducing Results
 
@@ -76,7 +80,6 @@ python 02_shapes_train.py \
   --orbit-size 4 \
   --train-setup equivariant \
   --lambda-mse 0.0 \
-  --sym-loss-type output \
   --sae-loss-type latent_inv \
   --sae-activation topk \
   --sae-topk 4 \
@@ -224,7 +227,11 @@ python 03_galaxy_train_archetypal.py \
 
 #### Probes
 
-Coming soon.
+Run the following command to train XGBoost and logistic probes. Then the results can be loaded and analyzed in `analyze_results.ipynb`.
+
+```bash
+python 05_galaxy_probes.py --probe-trunc-length 8 16
+```
 
 <!--
 ## Citation

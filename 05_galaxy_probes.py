@@ -140,8 +140,10 @@ device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 print(f"Using device: {device}")
 
 runs_list = [
-        d for d in os.listdir("./models/galaxy") if os.path.isdir(os.path.join("./models/galaxy", d))
-    ]
+    d
+    for d in os.listdir("./models/galaxy")
+    if os.path.isdir(os.path.join("./models/galaxy", d))
+]
 
 BATCH_SIZE = 16
 

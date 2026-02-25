@@ -177,7 +177,9 @@ configs = list(product(args.probe_trunc_lengths, args.probe_sae_topks))
 for K, sae_topk in tqdm(configs, desc="Configurations"):
 
     runs_list = [
-        d for d in os.listdir("./models/shapes") if os.path.isdir(os.path.join("./models/shapes", d))
+        d
+        for d in os.listdir("./models/shapes")
+        if os.path.isdir(os.path.join("./models/shapes", d))
     ]
 
     print(runs_list)

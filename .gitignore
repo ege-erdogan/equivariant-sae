@@ -3,6 +3,7 @@ models/
 scripts/probe_results
 experiment_configs
 probe_datasets_224
+probe_datasets
 
 
 

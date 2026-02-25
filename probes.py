@@ -688,30 +688,6 @@ def prepare_shapes_probes_datasets(
     if isinstance(sae, RATopKSAE):
         sae_latents = sae_latents[1]
 
-    # # OLD: Process in chunks to reduce memory usage
-    # all_ae_acts = []
-    # all_sae_latents = []
-    #
-    # for i in range(0, len(images), chunk_size):
-    #     chunk_images = images[i : i + chunk_size]
-    #     if chunk_images.shape[-1] == 224 and chunk_images.dim() == 3:
-    #         chunk_images = chunk_images.unsqueeze(1)
-    #     chunk_ae_acts, _ = ae.hooked_forward(chunk_images, hook=hook)
-    #     chunk_sae_latents = sae.encode(chunk_ae_acts)
-    #
-    #     all_ae_acts.append(chunk_ae_acts)
-    #     all_sae_latents.append(chunk_sae_latents)
-    #
-    #     # Clean up intermediate tensors
-    #     del chunk_images, chunk_ae_acts, chunk_sae_latents
-    #
-    # # Concatenate all chunks
-    # ae_acts = torch.cat(all_ae_acts, dim=0)
-    # sae_latents = torch.cat(all_sae_latents, dim=0)
-    #
-    # # Clean up chunk lists
-    # del all_ae_acts, all_sae_latents
-
     truncated_latents = get_truncated_latents(sae_latents, labels, K)
 
     truncated_recons = get_truncated_recons(sae, sae_latents, labels, orders, K, M)
