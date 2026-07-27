@@ -5,9 +5,8 @@
 
 ## 📝 Abstract
 
-Machine learning (ML) models achieve remarkable performance but remain hard to interpret due to their scale and complexity. This is an important obstacle in trusting such models and potentially deriving novel insights on phenomena ML models operate on. Mechanistic interpretability methods such as *sparse autoencoders* (SAEs) can identify interpretable components inside ML models, but suffer from unidentifiability: different explanations can fit equally well without necessarily being faithful to the underlying model.
-
-We show that aligning explanations with data symmetries is a promising solution. We extend the Linear Representation Hypothesis, the theory behind SAEs, to account for symmetries. This motivates our design of *Equivariant SAEs* with symmetry-aware priors that can (1) avoid the pitfalls of existing SAEs on symmetric data and (2) discover features more useful for downstream tasks across different architectures.
+  Machine learning (ML) models achieve remarkable performance but remain hard to interpret due to their scale and complexity. In particular, their activations entangle many concepts into fewer dimensions, a phenomenon known as superposition. Mechanistic interpretability methods such as \textit{sparse autoencoders} (SAEs) can disentangle these dense activations into sparse sums of interpretable \textit{features}, but SAEs suffer from unidentifiability: different explanations can fit the data equally well without necessarily being more interpretable or faithful to the underlying model.
+  We show that this problem is exacerbated by data symmetries such as rotations that are prevalent in scientific domains. We extend the Linear Representation Hypothesis, the theory behind SAEs, to account for symmetries and show on synthetic as well as real-world scientific datasets and models that the resulting \textit{Equivariant SAEs} can (1) avoid the pitfalls of existing SAEs on symmetric data and (2) discover features more useful for downstream tasks despite worse reconstructions. Our results show that incorporating the correct priors in SAEs can significantly improve their usefulness while highlighting that reconstruction quality can be inversely correlated with feature usefulness under symmetries, cautioning against its use as a key measure of interpretability.
 
 ## ⚙️ Installation
 
