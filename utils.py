@@ -2,6 +2,7 @@ import random
 import io
 from typing import Any, Dict, List, Tuple
 
+import pandas as pd
 import cv2
 import matplotlib.pyplot as plt
 import numpy as np
@@ -690,3 +691,5 @@ class OneHotShapeDataset(Dataset):
 
         plt.tight_layout()
         plt.show()
+
+

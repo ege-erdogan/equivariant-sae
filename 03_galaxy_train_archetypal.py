@@ -30,11 +30,12 @@ if args.seed > 0:
 model_name = f"{args.train_setup}_{args.sae_loss_type}_{args.sae_topk}_{args.input_dim * args.sae_expansion}"
 
 data_path = "./data"
+sym_suffix = f"_{args.sym_group}" if getattr(args, "sym_group", "C4") != "C4" else ""
 train_data = torch.load(
-    os.path.join(data_path, f"20_rotation_dataset_hook{args.hook}_train.pt")
+    os.path.join(data_path, f"20_rotation_dataset_hook{args.hook}_train{sym_suffix}.pt")
 )
 test_data = torch.load(
-    os.path.join(data_path, f"20_rotation_dataset_hook{args.hook}_test.pt")
+    os.path.join(data_path, f"20_rotation_dataset_hook{args.hook}_test{sym_suffix}.pt")
 )
 
 base_trainloader = DataLoader(

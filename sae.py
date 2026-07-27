@@ -326,6 +326,16 @@ class EquivariantSAE(SAE):
         selfc.decoder.decoder.bias.copy_(matpow(M, k) @ selfc.decoder.decoder.bias)
         return selfc
 
+    def _group_rep(self, M: torch.Tensor, k: int, Q: Optional[torch.Tensor] = None) -> torch.Tensor:
+        """Compute the representation matrix for group element k.
+        C4: M^k
+        D4: k<4 -> M^k, k>=4 -> M^(k-4) @ Q
+        """
+        if k < 4:
+            return torch.linalg.matrix_power(M, k)
+        else:
+            return torch.linalg.matrix_power(M, k - 4) @ Q
+
     def eval_transform_matrix(
         self,
         M: torch.Tensor,
@@ -334,13 +344,16 @@ class EquivariantSAE(SAE):
         orbit_size: int,
         hook: str,
         print_eval: bool = False,
+        Q: Optional[torch.Tensor] = None,
+        sym_group: str = "C4",
     ) -> Tuple[float, float, float, float]:
         """
-        Evaluate the learned transformation matrix M.
+        Evaluate the learned transformation matrix M (and Q for D4).
 
         Returns:
             Tuple of (spearman_corr, pearson_corr, r_squared, mse_avg)
         """
+        n_group = 8 if sym_group == "D4" else 4
         with torch.no_grad():
             all_true, all_pred = [], []
             batch = next(iter(dataloader))
@@ -351,14 +364,14 @@ class EquivariantSAE(SAE):
             )
 
             act_orig, _ = self.config.model.hooked_forward(sample_batch, hook=hook)
-            for i, k in enumerate(range(1, orbit_size + 1)):
+            for k in range(1, n_group):
                 x_trans = input_transform(sample_batch, k)
                 act_trans_true, _ = self.config.model.hooked_forward(x_trans, hook=hook)
                 if act_orig.dim() > 2:
                     act_orig = act_orig.view(-1, M.size(0))
                     act_trans_true = act_trans_true.view(-1, M.size(0))
 
-                act_trans_pred = act_orig @ torch.linalg.matrix_power(M, k)
+                act_trans_pred = act_orig @ self._group_rep(M, k, Q)
                 all_true.append(act_trans_true.flatten().cpu().numpy())
                 all_pred.append(act_trans_pred.flatten().cpu().numpy())
             all_true = np.concatenate(all_true)
@@ -392,15 +405,26 @@ class EquivariantSAE(SAE):
         optim_method: str = "lbfgs",
         learning_rate: float = 1e-3,
         algebraic_loss: bool = False,
-    ) -> Tuple[torch.Tensor, List]:
+        sym_group: str = "C4",
+    ) -> Tuple[torch.Tensor, ...]:
         M = torch.eye(
             self.config.input_dim, device=self.config.device, requires_grad=True
         )
+        params = [M]
+
+        Q = None
+        if sym_group == "D4":
+            Q = torch.eye(
+                self.config.input_dim, device=self.config.device, requires_grad=True
+            )
+            params.append(Q)
+
+        n_group = 8 if sym_group == "D4" else 4
 
         if optim_method == "lbfgs":
-            M_optim = torch.optim.LBFGS([M], lr=1, max_iter=10)
+            M_optim = torch.optim.LBFGS(params, lr=1, max_iter=10)
         elif optim_method == "adam":
-            M_optim = torch.optim.Adam([M], lr=learning_rate)
+            M_optim = torch.optim.Adam(params, lr=learning_rate)
         else:
             raise NotImplementedError(f"{optim_method} not valid.")
         mse = torch.nn.MSELoss()
@@ -412,7 +436,7 @@ class EquivariantSAE(SAE):
                 M_optim.zero_grad()
                 k = (
                     torch.randint(
-                        1, orbit_size + 1, (1,), device=self.config.device
+                        1, n_group, (1,), device=self.config.device
                     ).item()
                     if train_on_all_k
                     else 1
@@ -421,7 +445,7 @@ class EquivariantSAE(SAE):
                 act_trans, _ = self.config.model.hooked_forward(
                     input_transform(x, k), hook=hook  # type: ignore
                 )
-                loss += mse(act_trans, act @ torch.linalg.matrix_power(M, k))
+                loss += mse(act_trans, act @ self._group_rep(M, k, Q))
             loss.backward()  # type: ignore
             return loss
 
@@ -440,7 +464,7 @@ class EquivariantSAE(SAE):
                     )
                     M_optim.zero_grad()
                     k = (
-                        torch.randint(1, 4, (1,), device=self.config.device).item()
+                        torch.randint(1, n_group, (1,), device=self.config.device).item()
                         if train_on_all_k
                         else 1
                     )
@@ -450,14 +474,11 @@ class EquivariantSAE(SAE):
                     )  # type: ignore
 
                     if act.dim() > 2:
-                        # act = act.mean(dim=1)
-                        # act_trans = act_trans.mean(dim=1)
                         act = act.view(-1, M.size(0))
                         act_trans = act_trans.view(-1, M.size(0))
 
-                    loss = mse(act_trans, act @ torch.linalg.matrix_power(M, k))
+                    loss = mse(act_trans, act @ self._group_rep(M, k, Q))
 
-                    # TODO new losses here
                     if algebraic_loss:
                         loss += mse(
                             torch.linalg.matrix_power(M, 4),
@@ -469,7 +490,12 @@ class EquivariantSAE(SAE):
                             torch.linalg.inv(M),
                         )
 
-                    # --
+                        if sym_group == "D4":
+                            # Q^2 = I (reflection is involution)
+                            loss += mse(
+                                torch.linalg.matrix_power(Q, 2),
+                                torch.eye(self.config.input_dim, device=self.config.device),
+                            )
 
                     epoch_loss += loss.detach().cpu()
                     loss.backward()
@@ -479,9 +505,11 @@ class EquivariantSAE(SAE):
                 pbar.set_description(f"Loss: {losses[-1]:.5f}")  # type: ignore
 
         spearman_corr, pearson_corr, r_squared, mse_avg = self.eval_transform_matrix(
-            M, dataloader, input_transform, orbit_size, hook, print_eval
+            M, dataloader, input_transform, orbit_size, hook, print_eval, Q=Q, sym_group=sym_group
         )
 
+        if sym_group == "D4":
+            return M, Q, [losses, spearman_corr, pearson_corr]
         return M, [losses, spearman_corr, pearson_corr]
 
 
@@ -852,7 +880,8 @@ class TopKSAE(nn.Module):
                     sae_out, z = self.forward(sae_in)
                     loss = F.mse_loss(sae_out, sae_in)
                 else:
-                    rot_idx = torch.randint(0, 4, (batch_size,))
+                    n_rot = x.size(1)  # orbit size from data shape [B, n_group, ...]
+                    rot_idx = torch.randint(0, n_rot, (batch_size,))
                     canonical = torch.zeros(batch_size).int()
 
                     # angles = torch.randint(0, 4, (x.size(0),)) * 90
@@ -896,16 +925,30 @@ class TopKSAE(nn.Module):
 
         return history
 
-    def train_M(self, trainloader, epochs, lr, orbit_size, hook: int) -> torch.Tensor:
+    @staticmethod
+    def _group_rep(M, k, Q=None):
+        if k < 4:
+            return matpow(M, k)
+        else:
+            return matpow(M, k - 4) @ Q
+
+    def train_M(self, trainloader, epochs, lr, orbit_size, hook: int, sym_group: str = "C4"):
         M = torch.eye(self.input_dim, device=self.device, requires_grad=True)
-        optimizer = torch.optim.Adam([M], lr=lr)
+        params = [M]
+        Q = None
+        if sym_group == "D4":
+            Q = torch.eye(self.input_dim, device=self.device, requires_grad=True)
+            params.append(Q)
+
+        n_group = 8 if sym_group == "D4" else 4
+        optimizer = torch.optim.Adam(params, lr=lr)
 
         pbar = trange(epochs)
         for epoch in pbar:
             epoch_loss = 0.0
             for x, _ in trainloader:
                 x = x.to(self.device)
-                k = torch.randint(1, orbit_size, (1,), device=self.device).item()
+                k = torch.randint(1, n_group, (1,), device=self.device).item()
                 idx = torch.arange(x.size(0)).int()
 
                 batch_size = x.size(0)
@@ -917,13 +960,15 @@ class TopKSAE(nn.Module):
 
                 optimizer.zero_grad()
 
-                acts_rot_pred = acts @ matpow(M, k)
+                acts_rot_pred = acts @ self._group_rep(M, k, Q)
                 loss = F.mse_loss(acts_rot, acts_rot_pred)
                 loss.backward()
                 optimizer.step()
                 epoch_loss += loss.item()
             pbar.set_description(f"Loss:  {epoch_loss / len(trainloader)}")
 
+        if sym_group == "D4":
+            return M, Q
         return M
 
     @torch.no_grad()
@@ -935,7 +980,10 @@ class TopKSAE(nn.Module):
         hook: int,
         orbit_size: int = 4,
         n_batches: int = 8,
+        Q: torch.Tensor = None,
+        sym_group: str = "C4",
     ) -> Dict[str, float]:
+        n_group = 8 if sym_group == "D4" else 4
         results = {}
         for name, loader in [("train", trainloader), ("test", testloader)]:
             all_true, all_pred = [], []
@@ -948,13 +996,12 @@ class TopKSAE(nn.Module):
                 batch_size = x.size(0)
                 canonical = torch.zeros(batch_size).int()
                 acts = x[idx, canonical].reshape(-1, self.input_dim)
-                
-                for k in range(1, orbit_size):
-                    # x_rot = rotate(x, 90 * k)
+
+                for k in range(1, n_group):
                     rot_idx = torch.ones(batch_size).int() * k
                     acts_rot = x[idx, rot_idx].reshape(-1, self.input_dim)
 
-                    acts_rot_pred = acts @ matpow(M, k)
+                    acts_rot_pred = acts @ self._group_rep(M, k, Q)
                     all_true.append(acts_rot.cpu().flatten())
                     all_pred.append(acts_rot_pred.cpu().flatten())
 

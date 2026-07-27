@@ -24,11 +24,12 @@ if args.seed > 0:
 model_name = f"{args.train_setup}_{args.sae_loss_type}_{args.sae_topk}_{args.input_dim * args.sae_expansion}"
 
 data_path = "./data"
+sym_suffix = f"_{args.sym_group}" if args.sym_group != "C4" else ""
 train_data = torch.load(
-    os.path.join(data_path, f"20_rotation_dataset_hook{args.hook}_train.pt")
+    os.path.join(data_path, f"20_rotation_dataset_hook{args.hook}_train{sym_suffix}.pt")
 )
 test_data = torch.load(
-    os.path.join(data_path, f"20_rotation_dataset_hook{args.hook}_test.pt")
+    os.path.join(data_path, f"20_rotation_dataset_hook{args.hook}_test{sym_suffix}.pt")
 )
 
 sae_trainloader = DataLoader(
@@ -59,13 +60,21 @@ sae = TopKSAE(
 )
 
 if args.train_setup == "equivariant":
-    M = sae.train_M(
+    sym_group = getattr(args, "sym_group", "C4")
+    M_result = sae.train_M(
         sae_trainloader,
         epochs=args.M_epochs,
         lr=args.M_learning_rate,
         hook=int(args.hook),
         orbit_size=args.orbit_size,
+        sym_group=sym_group,
     )
+
+    if sym_group == "D4":
+        M, Q = M_result
+    else:
+        M = M_result
+        Q = None
 
     M_evals = sae.eval_M(
         M=M,
@@ -73,6 +82,8 @@ if args.train_setup == "equivariant":
         testloader=sae_testloader,
         orbit_size=args.orbit_size,
         hook=int(args.hook),
+        Q=Q,
+        sym_group=sym_group,
     )
 
     print(f"M evals: {M_evals}")
@@ -98,3 +109,5 @@ if args.save_path is not None:
     sae.save(f"{save_path}/{model_name}/model.pt")
     if args.train_setup == "equivariant":
         torch.save(M, f"{save_path}/{model_name}/M.pt")
+        if Q is not None:
+            torch.save(Q, f"{save_path}/{model_name}/Q.pt")

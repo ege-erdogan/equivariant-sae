@@ -5,6 +5,9 @@ from argparse import ArgumentParser
 def parse_args(args=sys.argv[1:]):
     parser = ArgumentParser()
 
+    # symmetry group
+    parser.add_argument("--sym-group", type=str, default="C4", choices=["C4", "D4"])
+
     # toy sae experiment settings
     parser.add_argument("--sae-type", type=str)
     parser.add_argument("--sae-latent-dim", type=int)

@@ -59,7 +59,7 @@ def load_models(name, ae_arch="mlp", seed=42):
         ae.load_state_dict(autoencoder_model)
 
     sae_model = torch.load(sae_model_path, map_location=device)
-    if "-equivariant-" in name:
+    if "equivariant" in name:
         M = torch.load(M_path, map_location=device, weights_only=False)
     else:
         M = None
@@ -255,6 +255,10 @@ for K, sae_topk in tqdm(configs, desc="Configurations"):
 print("\n" + "-" * 60)
 print("Saving results...")
 print("-" * 60)
+
+if not full_results:
+    print("No results to save. Make sure trained models exist in ./models/shapes/")
+    sys.exit(1)
 
 probe_df = pd.concat(full_results)
 

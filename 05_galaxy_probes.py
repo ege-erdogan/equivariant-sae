@@ -68,14 +68,14 @@ def get_truncated_recons_variance(
 
     # Apply M^order transformation for equivariant SAEs
     if M is not None and orders is not None:
-        # Precompute M^0, M^1, M^2, M^3
+        orders_arr = np.asarray(orders)
+        n_group = int(orders_arr.max()) + 1
         Mks = [torch.eye(M.size(0), device=device)]
-        for k in range(1, 4):
+        for k in range(1, n_group):
             Mks.append(Mks[-1] @ M)
 
         # Apply rotation by grouping samples with the same order
-        orders_arr = np.asarray(orders)
-        for k in range(4):
+        for k in range(n_group):
             mask = orders_arr == k
             if mask.any():
                 recons[mask] = recons[mask] @ Mks[k]
@@ -156,6 +156,7 @@ for idx, name in tqdm(list(enumerate(runs_list))):
     test_data = torch.load(
         os.path.join(data_path, "20_rotation_dataset_hook1_test.pt")
     )
+    n_group = train_data["activations"].size(1)
 
     N_BATCHES = 512
     n_samples = N_BATCHES * BATCH_SIZE
@@ -187,7 +188,7 @@ for idx, name in tqdm(list(enumerate(runs_list))):
                 x = x.to(device)
                 y = y.to(device)
 
-                for k in range(4):
+                for k in range(n_group):
                     batch_size = x.size(0)
                     all_idx = torch.arange(x.size(0)).int()
                     rot_idx = torch.ones(batch_size).int() * k

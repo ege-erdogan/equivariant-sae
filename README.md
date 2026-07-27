@@ -11,7 +11,7 @@ We show that aligning explanations with data symmetries is a promising solution.
 
 ## ⚙️ Installation
 
-1. Create and activate a virtual environment:
+1. Create and activate a virtual environment (Python 3.10–3.12 recommended):
 
 ```bash
 python -m venv equivariant-sae
@@ -241,6 +241,123 @@ Run the following command to train XGBoost and logistic probes. Then the results
 ```bash
 python 05_galaxy_probes.py --probe-trunc-length 8 16
 ```
+
+---
+
+### MLL23 (CytoSAE)
+
+SAEs trained on DINOBloom ViT-S layer 11 embeddings of the MLL23 cytomorphology dataset.
+
+#### Datasets
+
+Pre-computed activations are stored in `data/mll23_activations/`. These contain train/test splits for both C4 and D4 symmetry groups.
+
+#### Training SAEs
+
+**Vanilla SAE**
+
+```bash
+python 06_cyto_train.py \
+  --orbit-size 4 \
+  --train-setup normal \
+  --sae-expansion 2 \
+  --sae-loss-type mse \
+  --sae-topk 16 \
+  --sae-hidden-dim 128 \
+  --hook 11 \
+  --input-dim 384 \
+  --batch-size 64 \
+  --learning-rate 0.0005 \
+  --epochs 5 \
+  --sae-unit-decoder \
+  --pre-encoder-bias \
+  --seed 42 \
+  --sym-group C4 \
+  --save-path ./models/cyto
+```
+
+**Equivariant SAE**
+
+```bash
+python 06_cyto_train.py \
+  --orbit-size 4 \
+  --train-setup equivariant \
+  --sae-expansion 2 \
+  --sae-loss-type latent_inv \
+  --sae-topk 16 \
+  --sae-hidden-dim 128 \
+  --hook 11 \
+  --input-dim 384 \
+  --batch-size 64 \
+  --learning-rate 0.0005 \
+  --epochs 5 \
+  --sae-unit-decoder \
+  --pre-encoder-bias \
+  --seed 42 \
+  --sym-group C4 \
+  --M-epochs 50 \
+  --save-path ./models/cyto
+```
+
+For D4 symmetry, set `--sym-group D4` and `--orbit-size 8` (applies to all training commands above).
+
+**Archetypal SAE**
+
+```bash
+python 06_cyto_train_archetypal.py \
+  --orbit-size 4 \
+  --train-setup archetypal \
+  --sae-expansion 2 \
+  --sae-topk 16 \
+  --sae-hidden-dim 128 \
+  --sae-enc-type nonlinear \
+  --hook 11 \
+  --input-dim 384 \
+  --n-arch-clusters 256 \
+  --batch-size 64 \
+  --learning-rate 0.0005 \
+  --epochs 100 \
+  --seed 42 \
+  --sym-group C4 \
+  --save-path ./models/cyto
+```
+
+#### Probes
+
+```bash
+python 07_cyto_probes.py \
+  --save-path ./models/cyto \
+  --probe-trunc-lengths 8 16
+```
+
+Results are saved in `probe_results/CYTO_PROBES_<timestamp>.csv`.
+
+---
+
+### Group Crosscoder (Toy Model)
+
+Toy model experiment studying how crosscoders learn group equivariance, comparing against standard SAEs.
+
+```bash
+python 08_group_crosscoder_toy.py
+```
+
+Results are saved in `probe_results/crosscoder_toy_results_divided.csv`.
+
+---
+
+### Analysis
+
+See `analyze_results.ipynb` for all probing performance tables (Shapes, GalaxyMNIST, CytoSAE, Group Crosscoder).
+
+---
+
+### Symmetry Groups
+
+All experiments support both C4 and D4 symmetry groups via the `--sym-group` flag (default: `C4`). For D4, set `--sym-group D4` and `--orbit-size 8`. Pre-computed D4 activations are provided in `data/` for both GalaxyMNIST and MLL23.
+
+- **C4**: 4 elements (rotations). Learns one transform matrix M with M^4 = I.
+- **D4**: 8 elements (4 rotations + 4 reflections). Learns two matrices: M (rotation) and Q (reflection), satisfying M^4 = I, Q^2 = I.
 
 <!--
 ## Citation
